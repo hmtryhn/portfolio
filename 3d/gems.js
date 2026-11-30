@@ -16,7 +16,7 @@ import { EXRLoader } from "three/addons/loaders/EXRLoader.js";
 export const GEMS = {
   diamond: { name: "Diamond", color: 0xffffff, ior: 2.6,  delta: 0.01,  absorption: 1.0, reflectivity: 0.5,  env: 1.3, boost: [1, 1, 1] },
   emerald: { name: "Emerald", color: 0x1fc85a, ior: 1.58, delta: 0.0,   absorption: 3.2, reflectivity: 0.31, env: 1.0, boost: [-0.3, 1, 0.45] },
-  ruby:    { name: "Ruby",    color: 0xff0a28, ior: 1.77, delta: 0.002, absorption: 3.2, reflectivity: 0.35, env: 1.1, boost: [1, 0.05, 0.18] },
+  ruby:    { name: "Ruby",    color: 0xe8002e, ior: 1.77, delta: 0.002, absorption: 4.2, reflectivity: 0.35, env: 1.1, boost: [1, 0.02, 0.3] },
 };
 
 export const GEM_NAME_RE = /gem|diamond|stone|ruby|sapphire|emerald|crystal/i;
