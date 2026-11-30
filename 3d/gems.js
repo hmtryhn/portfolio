@@ -9,15 +9,15 @@
 import * as THREE from "three";
 
 export const GEMS = {
-  diamond: { name: "Diamond", body: 0xf2f5ff, metalness: 1.0, env: 1.25, transmission: 0,    attenuation: null,            dispersion: 0 },
+  diamond: { name: "Diamond", bright: true, body: 0xffffff, metalness: 1.0, env: 1.0, transmission: 0,    attenuation: null,            dispersion: 0 },
   emerald: { name: "Emerald", body: 0x0f9a52, metalness: 0.55, env: 1.5, transmission: 0.35, attenuation: [0x04502a, 0.8], dispersion: 0.4 },
   ruby:    { name: "Ruby",    body: 0xd4102e, metalness: 0.55, env: 1.5, transmission: 0.35, attenuation: [0x6e0012, 0.8], dispersion: 0.5 },
 };
 
-let gemEnvTex = null;
-function gemStudio() {
+const envCache = {};
+function gemStudio(bright) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x5a5e66);
+  scene.background = new THREE.Color(bright ? 0xc9ced6 : 0x5a5e66);
   const panel = (w, h, pos, look, k = 1) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide }));
     m.position.set(...pos); m.lookAt(...look); scene.add(m);
@@ -34,28 +34,35 @@ function gemStudio() {
   panel(1, 1, [7, 5, 5], [0, 0, 0], 8);
   panel(1, 1, [-7, 5, -5], [0, 0, 0], 8);
   dark(5, 5, [0, 4, 9]); dark(5, 5, [9, 4, -6]); dark(5, 5, [-9, 3, 6]);
+  if (bright) { // extra black blocks so a white stone still shows crisp dark facets
+    dark(3, 3, [0, 9.5, 4]); dark(3, 3, [5, 8, -3]); dark(3, 3, [-5, 8, -3]); dark(4, 2, [0, -2, -9]);
+    dark(2, 4, [9, -1, 0]); dark(2, 4, [-9, -1, 0]); dark(10, 10, [0, -9, 0]);
+  }
   return scene;
 }
-export function gemEnvironment(renderer) {
-  if (!gemEnvTex) {
+export function gemEnvironment(renderer, bright = false) {
+  const key = bright ? "bright" : "dark";
+  if (!envCache[key]) {
     const pmrem = new THREE.PMREMGenerator(renderer);
-    gemEnvTex = pmrem.fromScene(gemStudio(), 0).texture;
+    envCache[key] = pmrem.fromScene(gemStudio(bright), 0).texture;
     pmrem.dispose();
   }
-  return gemEnvTex;
+  return envCache[key];
 }
 
 export function gemMaterial(renderer, kind = "diamond") {
   const m = new THREE.MeshPhysicalMaterial({
     roughness: 0, ior: 2.42, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0,
-    thickness: 2, envMap: gemEnvironment(renderer), flatShading: true, side: THREE.FrontSide,
+    thickness: 2, flatShading: true, side: THREE.FrontSide,
   });
+  m.userData.renderer = renderer;
   setGem(m, kind);
   return m;
 }
 
 export function setGem(m, kind) {
   const g = GEMS[kind];
+  m.envMap = gemEnvironment(m.userData.renderer, !!g.bright);
   m.color.set(g.body);
   m.metalness = g.metalness;
   m.envMapIntensity = g.env;
