@@ -60,14 +60,18 @@ body.embed .dot { width: 12px; height: 12px; }
   <button aria-pressed="true" data-metal="white"><span class="dot" style="background:#dfe1e3"></span>White</button>
   <button aria-pressed="false" data-metal="rose"><span class="dot" style="background:#e4ad97"></span>Rose</button>
   <span class="sep" aria-hidden="true"></span>
+  <button aria-pressed="true" data-gem="diamond"><span class="dot" style="background:#f4f6f8"></span>Diamond</button>
+  <button aria-pressed="false" data-gem="emerald"><span class="dot" style="background:#1f8a55"></span>Emerald</button>
+  <button aria-pressed="false" data-gem="ruby"><span class="dot" style="background:#b3122e"></span>Ruby</button>
+  <span class="sep" aria-hidden="true"></span>
   <button id="spin" aria-pressed="true">Spin</button>
   <button id="reset" aria-pressed="false">Reset</button>
 </div>
 
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
 <script type="module">
@@ -76,13 +80,14 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { GEMS, gemMaterial, setGem, findCentreStone } from "./gems.js";
 
 const METALS = {
   yellow: { name: "Yellow gold", color: [1.0, 0.66, 0.26] },
   white:  { name: "White gold",  color: [0.86, 0.86, 0.85] },
   rose:   { name: "Rose gold",   color: [0.98, 0.58, 0.44] },
 };
-const DRACO_PATH = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/";
+const DRACO_PATH = "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/";
 const EMBED = new URLSearchParams(location.search).has("embed");
 if (EMBED) document.body.classList.add("embed");
 const SUB_ORIG = document.getElementById("metalName").textContent;
@@ -138,6 +143,7 @@ function shadowTexture() {
 }
 
 let home = null;
+let centreGem = null;
 const loader = new GLTFLoader();
 const draco = new DRACOLoader();
 draco.setDecoderPath(DRACO_PATH);
@@ -152,17 +158,19 @@ loader.load("cushion.glb", (gltf) => {
   ring.position.sub(center); ring.position.y += size.y / 2;
   wrap.add(ring); scene.add(wrap);
 
-  const gem = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0, transmission: 1, thickness: 1.5, ior: 2.42,
-    specularIntensity: 1, envMapIntensity: 2.2, side: THREE.DoubleSide });
+  const sideGem = gemMaterial(renderer, "diamond");
+  const gemMeshes = [];
   const isGem = (o) => { for (let p = o; p; p = p.parent) if (/^Gem/.test(p.name)) return true; return false; };
   const bySrc = new Map();
   ring.traverse((o) => {
     if (!o.isMesh) return;
-    if (isGem(o)) { o.material = gem; return; }
+    if (isGem(o)) { o.material = sideGem; gemMeshes.push(o); return; }
     const src = o.material;
     if (!bySrc.has(src)) bySrc.set(src, metalMaterial(src));
     o.material = bySrc.get(src);
   });
+  const centre = findCentreStone(gemMeshes);
+  if (centre) { centreGem = gemMaterial(renderer, "diamond"); centre.material = centreGem; }
 
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, toneMapped: false }));
@@ -190,6 +198,11 @@ loader.load("cushion.glb", (gltf) => {
 });
 
 document.querySelectorAll("[data-metal]").forEach((b) => b.addEventListener("click", () => setMetal(b.dataset.metal)));
+document.querySelectorAll("[data-gem]").forEach((b) => b.addEventListener("click", () => {
+  if (!centreGem) return;
+  setGem(centreGem, b.dataset.gem);
+  document.querySelectorAll("[data-gem]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
 const spin = document.getElementById("spin");
 spin.addEventListener("click", () => { controls.autoRotate = !controls.autoRotate; spin.setAttribute("aria-pressed", String(controls.autoRotate)); });
 if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { controls.autoRotate = false; spin.setAttribute("aria-pressed", "false"); }
