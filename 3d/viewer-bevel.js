@@ -195,9 +195,9 @@ export function initViewer({ defaultId = DEFAULT_MODEL_ID } = {}) {
   // ---- Soft edges (screen-space bevel, like KeyShot Round Edges / iJewel SSBevel) ----
   const bevelParam = new URLSearchParams(location.search).get("bevel");
   const bevel = {
-    mm: bevelParam !== null ? Math.max(0, parseFloat(bevelParam) || 0) : 0.1,
+    mm: bevelParam !== null ? Math.max(0, parseFloat(bevelParam) || 0) : 0.06,
     on: true, worldPerMM: 0, tagged: false,
-    rtN: new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
+    rtN: new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType, samples: 4, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
     rtB: new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
   };
   bevel.on = bevel.mm > 0;
@@ -220,16 +220,18 @@ export function initViewer({ defaultId = DEFAULT_MODEL_ID } = {}) {
       void main(){
         vec4 c = texture2D(tN, vUv);
         if (c.a <= 0.0) { gl_FragColor = vec4(0.0); return; }
-        float rpx = min(uR * uPxPerWorld / c.a, 28.0);
+        if (c.a < 1e-4) { gl_FragColor = vec4(0.0); return; }
+        float rpx = min(uR * uPxPerWorld / c.a, 16.0);
         if (rpx < 0.75) { gl_FragColor = vec4(c.rgb, 1.0); return; }
-        vec3 n0 = c.rgb * 2.0 - 1.0; vec3 acc = n0; float w = 1.0;
+        vec3 n0 = normalize(c.rgb * 2.0 - 1.0); vec3 acc = n0; float w = 1.0;
         for (int i = 0; i < 24; i++) {
           vec4 s = texture2D(tN, vUv + uTaps[i] * rpx / uRes);
           if (s.a <= 0.0) continue;
           if (abs(s.a - c.a) > uR * 3.0) continue;
           vec3 ns = s.rgb * 2.0 - 1.0;
           if (dot(ns, n0) < -0.2) continue;
-          acc += ns; w += 1.0;
+          float gw = exp(-2.5 * dot(uTaps[i], uTaps[i]));
+          acc += ns * gw; w += gw;
         }
         gl_FragColor = vec4(normalize(acc) * 0.5 + 0.5, 1.0);
       }`,
@@ -280,7 +282,7 @@ export function initViewer({ defaultId = DEFAULT_MODEL_ID } = {}) {
   if (bevelBtn) {
     bevelBtn.setAttribute("aria-pressed", String(bevel.on));
     bevelBtn.addEventListener("click", () => {
-      if (!bevel.mm) bevel.mm = 0.1;
+      if (!bevel.mm) bevel.mm = 0.06;
       bevel.on = !bevel.on; bevel.uniOn.value = bevel.on ? 1 : 0;
       bevelBtn.setAttribute("aria-pressed", String(bevel.on));
     });
