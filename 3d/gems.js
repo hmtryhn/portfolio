@@ -4,6 +4,8 @@
 // The diamond shader is a port of the iJewel / WebGI DiamondMaterial
 // (normal-distance cube capture + 5 ray bounces + dispersion), first built by
 // Antigravity for the Tarik client preview (branch ag/glb-urunler, 3d/viewer.js).
+// Diamond values are iJewel's own; Emerald/Ruby were tuned darker on 30 Nov 2026 (iJewel's
+// emerald read turquoise on the site).
 // Light: 3d/env-gem-002.exr (iJewel gem environment). Metals keep studio_1k.hdr.
 import * as THREE from "three";
 import { EXRLoader } from "three/addons/loaders/EXRLoader.js";
@@ -13,8 +15,8 @@ import { EXRLoader } from "three/addons/loaders/EXRLoader.js";
 // color = colour the stone lets through (absorption); boost = per-channel gain.
 export const GEMS = {
   diamond: { name: "Diamond", color: 0xffffff, ior: 2.6,  delta: 0.01,  absorption: 1.0, reflectivity: 0.5,  env: 1.3, boost: [1, 1, 1] },
-  emerald: { name: "Emerald", color: 5232051,  ior: 1.58, delta: 0.0,   absorption: 1.8, reflectivity: 0.31, env: 1.0, boost: [-0.3, 1, 1] },
-  ruby:    { name: "Ruby",    color: 0xff2440, ior: 1.77, delta: 0.002, absorption: 1.8, reflectivity: 0.35, env: 1.1, boost: [1, 0.15, 0.3] },
+  emerald: { name: "Emerald", color: 0x1fc85a, ior: 1.58, delta: 0.0,   absorption: 3.2, reflectivity: 0.31, env: 1.0, boost: [-0.3, 1, 0.45] },
+  ruby:    { name: "Ruby",    color: 0xff0a28, ior: 1.77, delta: 0.002, absorption: 3.2, reflectivity: 0.35, env: 1.1, boost: [1, 0.05, 0.18] },
 };
 
 export const GEM_NAME_RE = /gem|diamond|stone|ruby|sapphire|emerald|crystal/i;
