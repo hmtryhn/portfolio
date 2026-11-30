@@ -9,7 +9,7 @@
 import * as THREE from "three";
 
 export const GEMS = {
-  diamond: { name: "Diamond", body: 0xffffff, metalness: 1.0, env: 1.6, transmission: 0,    attenuation: null,            dispersion: 0 },
+  diamond: { name: "Diamond", body: 0xf2f5ff, metalness: 1.0, env: 1.25, transmission: 0,    attenuation: null,            dispersion: 0 },
   emerald: { name: "Emerald", body: 0x0f9a52, metalness: 0.55, env: 1.5, transmission: 0.35, attenuation: [0x04502a, 0.8], dispersion: 0.4 },
   ruby:    { name: "Ruby",    body: 0xd4102e, metalness: 0.55, env: 1.5, transmission: 0.35, attenuation: [0x6e0012, 0.8], dispersion: 0.5 },
 };
@@ -17,20 +17,23 @@ export const GEMS = {
 let gemEnvTex = null;
 function gemStudio() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x050506);
+  scene.background = new THREE.Color(0x5a5e66);
   const panel = (w, h, pos, look, k = 1) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide }));
     m.position.set(...pos); m.lookAt(...look); scene.add(m);
   };
-  // hard key lights from several directions -> many small sparkles
-  panel(6, 2, [0, 9, 0], [0, 0, 0], 4);
-  panel(2, 6, [9, 2, 3], [0, 0, 0], 3);
-  panel(2, 6, [-9, 2, -3], [0, 0, 0], 3);
-  panel(5, 1, [3, 3, 9], [0, 0, 0], 2.5);
-  panel(5, 1, [-3, 4, -9], [0, 0, 0], 2.5);
-  panel(1.2, 1.2, [6, 7, -6], [0, 0, 0], 5);
-  panel(1.2, 1.2, [-6, 6, 6], [0, 0, 0], 5);
-  panel(8, 0.6, [0, -6, 6], [0, 0, 0], 1.2);
+  const dark = (w, h, pos) => panel(w, h, pos, [0, 0, 0], 0.02);
+  // hard white panels and a few dark ones -> crisp black/white facets
+  panel(7, 3, [0, 9, 0], [0, 0, 0], 6);
+  panel(3, 7, [9, 2, 3], [0, 0, 0], 5);
+  panel(3, 7, [-9, 2, -3], [0, 0, 0], 5);
+  panel(6, 1.5, [3, 3, 9], [0, 0, 0], 4);
+  panel(6, 1.5, [-3, 4, -9], [0, 0, 0], 4);
+  panel(1.5, 1.5, [6, 7, -6], [0, 0, 0], 8);
+  panel(1.5, 1.5, [-6, 6, 6], [0, 0, 0], 8);
+  panel(1, 1, [7, 5, 5], [0, 0, 0], 8);
+  panel(1, 1, [-7, 5, -5], [0, 0, 0], 8);
+  dark(5, 5, [0, 4, 9]); dark(5, 5, [9, 4, -6]); dark(5, 5, [-9, 3, 6]);
   return scene;
 }
 export function gemEnvironment(renderer) {
