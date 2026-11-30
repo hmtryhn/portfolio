@@ -126,6 +126,7 @@
   <button aria-pressed="false" data-metal="yellow"><span class="dot" style="background:#e2b45a"></span>Yellow</button>
   <button aria-pressed="false" data-metal="rose"><span class="dot" style="background:#e4ad97"></span>Rose</button>
   <span class="sep" aria-hidden="true"></span>
+  <button id="bevelBtn" aria-pressed="true">Soft edges</button>
   <button id="spin" aria-pressed="true">Spin</button>
   <button id="reset" aria-pressed="false">Reset</button>
 </div>
@@ -137,9 +138,9 @@
 } }
 </script>
 <script type="module">
-import { initViewer } from "./viewer.js";
+import { initViewer } from "./viewer-bevel.js";
 if (!location.search.includes("glb=") && !location.search.includes("enc=") && !location.search.includes("p=")) {
-  history.replaceState(null, "", "?enc=prototip.bin&metal=orig&client=1" + location.hash);
+  history.replaceState(null, "", "?enc=prototip2.bin&metal=orig&client=1" + location.hash);
 }
 initViewer();
 </script>
