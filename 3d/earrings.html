@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D Earring Options Preview</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,500&family=IBM+Plex+Mono:wght@400;500&family=Jost:wght@400;500&display=swap">
+<style>
+:root {
+  --stage: #e6e8e9;
+  --ink: #101317;
+  --ink-soft: #5d636a;
+  --accent: #0b7352;
+  --line: rgba(16, 19, 23, 0.14);
+  --chip: rgba(255, 255, 255, 0.66);
+  --font-display: "Bodoni Moda", "Didot", Georgia, serif;
+  --font-ui: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--stage);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+.stage { position: fixed; inset: 0; }
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.stage canvas:active { cursor: grabbing; }
+
+.pin-gate {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--stage);
+  z-index: 20;
+  transition: opacity .35s ease;
+}
+.pin-gate[hidden] { display: none; }
+.pin-card {
+  width: min(320px, 100%);
+  padding: 28px 24px 24px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(16, 19, 23, 0.06);
+  text-align: center;
+  display: grid;
+  gap: 12px;
+}
+.pin-tag {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.pin-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 26px;
+  color: var(--ink);
+}
+.pin-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+.pin-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+.pin-input {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: 500 18px/1 var(--font-mono);
+  letter-spacing: 0.28em;
+  text-align: center;
+  padding: 12px 14px;
+  border-radius: 10px;
+  outline: none;
+  transition: border-color .2s;
+}
+.pin-input:focus { border-color: var(--ink); }
+.pin-btn {
+  appearance: none;
+  border: 0;
+  background: var(--ink);
+  color: #fff;
+  font: 500 13px/1 var(--font-ui);
+  letter-spacing: 0.04em;
+  padding: 13px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: opacity .2s;
+}
+.pin-btn:hover { opacity: 0.9; }
+.pin-btn:disabled { opacity: 0.5; cursor: wait; }
+.pin-err {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #b42318;
+  min-height: 15px;
+}
+
+.top-bar {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  max-width: calc(100vw - 24px);
+  flex-wrap: wrap;
+  justify-content: center;
+  z-index: 3;
+}
+.top-bar button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px/1 var(--font-ui);
+  padding: 8px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.top-bar button:hover { background: rgba(255, 255, 255, 0.7); }
+.top-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.top-bar button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .14);
+}
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  max-width: calc(100vw - 20px);
+  flex-wrap: wrap;
+  justify-content: center;
+  z-index: 3;
+}
+.bar button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px/1 var(--font-ui);
+  padding: 7px 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.bar button:hover { background: rgba(255, 255, 255, 0.7); }
+.bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bar button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+}
+.sep { width: 1px; height: 18px; background: var(--line); margin: 0 2px; }
+.grp-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 0 5px 0 7px;
+  user-select: none;
+}
+
+.hint {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  right: max(20px, env(safe-area-inset-right, 0px));
+  font-size: 12px;
+  color: var(--ink-soft);
+  text-align: right;
+  line-height: 1.5;
+  pointer-events: none;
+  z-index: 2;
+}
+.loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  pointer-events: none;
+  transition: opacity .4s;
+  z-index: 1;
+}
+.loading.done { opacity: 0; }
+.loading.error { pointer-events: auto; color: var(--ink); }
+
+@media (max-width: 920px) { .hint { display: none; } }
+@media (max-width: 560px) {
+  .bar { border-radius: 18px; padding: 5px 6px; gap: 3px; }
+  .bar button { font-size: 11px; padding: 6px 8px; gap: 4px; }
+  .top-bar button { font-size: 11px; padding: 7px 10px; }
+  .grp-tag { padding: 0 4px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="pin-gate" id="pinGate">
+  <div class="pin-card">
+    <p class="pin-tag">Protected CAD Model</p>
+    <h1 class="pin-title">Private 3D Preview</h1>
+    <p class="pin-sub">Enter the 6-digit client PIN to unlock and inspect the 4 earring options.</p>
+    <form class="pin-form" id="pinForm" autocomplete="off">
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="••••••" required autofocus>
+      <button class="pin-btn" id="pinSubmit" type="submit">Unlock 3D Models</button>
+      <p class="pin-err" id="pinError"></p>
+    </form>
+  </div>
+</div>
+
+<div class="top-bar" role="toolbar" aria-label="Earring selection">
+  <button aria-pressed="true" data-earring="1">Earring 1</button>
+  <button aria-pressed="false" data-earring="2">Earring 2</button>
+  <button aria-pressed="false" data-earring="3">Earring 3</button>
+  <button aria-pressed="false" data-earring="4">Earring 4</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button aria-pressed="false" data-earring="all">Compare All</button>
+</div>
+
+<div class="stage" id="stage"></div>
+<div class="hint">Drag to rotate · Right-drag to pan<br>Scroll or pinch to zoom</div>
+<div class="loading" id="loading">Loading the model</div>
+
+<div class="bar" role="toolbar" aria-label="Material and star controls">
+  <span class="grp-tag">Metal</span>
+  <button aria-pressed="true" data-metal="yellow"><span class="dot" style="background:#e2b45a"></span>Yellow</button>
+  <button aria-pressed="false" data-metal="white"><span class="dot" style="background:#dfe1e3"></span>White</button>
+  <button aria-pressed="false" data-metal="rose"><span class="dot" style="background:#e4ad97"></span>Rose</button>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="grp-tag">Star</span>
+  <button aria-pressed="true" data-star="match">Match</button>
+  <button aria-pressed="false" data-star="white"><span class="dot" style="background:#dfe1e3"></span>White</button>
+  <button aria-pressed="false" data-star="yellow"><span class="dot" style="background:#e2b45a"></span>Yellow</button>
+  <button aria-pressed="false" data-star="rose"><span class="dot" style="background:#e4ad97"></span>Rose</button>
+  <button aria-pressed="false" data-star="off">No Star</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="spin" aria-pressed="true">Spin</button>
+  <button id="reset" aria-pressed="false">Reset</button>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { createGemSystem, GEM_NAME_RE } from "./gems.js";
+
+const METALS = {
+  yellow: { name: "Yellow gold", color: [1.0, 0.66, 0.26] },
+  white:  { name: "White gold",  color: [0.86, 0.86, 0.85] },
+  rose:   { name: "Rose gold",   color: [0.98, 0.58, 0.44] },
+};
+
+const DRACO_PATH = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/";
+const ENC_URL = "crossearrings.bin";
+
+async function fetchEncryptedPayload(url, onProgress) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error("Could not fetch encrypted model");
+  const total = Number(resp.headers.get("content-length")) || 0;
+  if (resp.body && total && onProgress) {
+    const reader = resp.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      loaded += value.byteLength;
+      onProgress({ loaded, total });
+    }
+    const merged = new Uint8Array(loaded);
+    let offset = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.byteLength;
+    }
+    return merged;
+  }
+  return new Uint8Array(await resp.arrayBuffer());
+}
+
+async function decryptPayloadWithPin(rawBytes, pinStr) {
+  const salt = rawBytes.slice(0, 16);
+  const iv = rawBytes.slice(16, 28);
+  const ciphertext = rawBytes.slice(28);
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(pinStr.trim()),
+    { name: "PBKDF2" },
+    false,
+    ["deriveKey"]
+  );
+  const aesKey = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: 250000,
+      hash: "SHA-256",
+    },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+  return await crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ciphertext);
+}
+
+function createShadowTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  r.addColorStop(0, "rgba(30,32,36,0.52)");
+  r.addColorStop(0.45, "rgba(30,32,36,0.20)");
+  r.addColorStop(1, "rgba(30,32,36,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const params = new URLSearchParams(location.search);
+const loadingEl = document.getElementById("loading");
+const host = document.getElementById("stage");
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#e6e8e9");
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 2000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = true;
+controls.screenSpacePanning = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.5;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+new RGBELoader().load("studio_1k.hdr", (tex) => {
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  const envScene = new THREE.Scene();
+  envScene.background = tex;
+  scene.environment = pmrem.fromScene(envScene, 0.016).texture;
+  tex.dispose();
+});
+
+const gems = createGemSystem(renderer, "env-gem-002.exr");
+
+const bodyMat = new THREE.MeshPhysicalMaterial({
+  metalness: 1,
+  roughness: 0.055,
+  envMapIntensity: 0.95,
+  side: THREE.DoubleSide,
+});
+const starMat = new THREE.MeshPhysicalMaterial({
+  metalness: 1,
+  roughness: 0.05,
+  envMapIntensity: 1.0,
+  side: THREE.DoubleSide,
+});
+
+let activeMetal = METALS[params.get("metal")] ? params.get("metal") : "yellow";
+let activeStar = "match";
+let activeEarring = params.get("earring") || "1";
+const earringGroups = new Map();
+let home = null;
+let shadow = null;
+let wrap = null;
+let root = null;
+
+function applyColors() {
+  const bodyPreset = METALS[activeMetal] || METALS.yellow;
+  bodyMat.color.setRGB(...bodyPreset.color, THREE.LinearSRGBColorSpace);
+
+  const starColorKey = activeStar === "match" ? activeMetal : activeStar;
+  const starPreset = METALS[starColorKey] || bodyPreset;
+  starMat.color.setRGB(...starPreset.color, THREE.LinearSRGBColorSpace);
+}
+
+function syncVisibility() {
+  for (const [k, meshes] of earringGroups.entries()) {
+    const showGroup = activeEarring === "all" || k === String(activeEarring);
+    for (const m of meshes) {
+      const isStar = Boolean(m.userData && m.userData._isStar);
+      m.visible = showGroup && (!isStar || activeStar !== "off");
+    }
+  }
+}
+
+function frameVisible(keepAngle) {
+  if (!root || !wrap) return;
+  wrap.updateMatrixWorld(true);
+  const visBox = new THREE.Box3();
+  root.traverse((o) => {
+    if (o.isMesh && o.visible) visBox.expandByObject(o);
+  });
+  if (visBox.isEmpty()) return;
+
+  const vSize = visBox.getSize(new THREE.Vector3());
+  const vCenter = visBox.getCenter(new THREE.Vector3());
+
+  if (shadow) {
+    shadow.position.x = vCenter.x;
+    shadow.position.z = vCenter.z;
+    shadow.position.y = visBox.min.y - 0.35;
+    const shZ = Math.max(vSize.z * 2.4, Math.min(vSize.x, 16) * 0.55);
+    shadow.scale.set(vSize.x * 1.2, shZ, 1);
+  }
+
+  const radius = vSize.length() / 2 || 1;
+  const target = new THREE.Vector3(vCenter.x, visBox.min.y + vSize.y * 0.50, vCenter.z);
+  const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
+  const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+  const dist = (radius / Math.sin(Math.min(vHalf, hHalf))) * 1.02;
+  const defaultDir = new THREE.Vector3(0.22, 0.10, 1.0).normalize();
+  const dir = keepAngle
+    ? camera.position.clone().sub(controls.target).normalize()
+    : defaultDir.clone();
+  if (dir.lengthSq() < 1e-4) dir.copy(defaultDir);
+
+  home = {
+    pos: target.clone().addScaledVector(defaultDir, dist),
+    target: target.clone(),
+  };
+  camera.position.copy(target).addScaledVector(dir, dist);
+  controls.target.copy(target);
+  controls.minDistance = dist * 0.22;
+  controls.maxDistance = dist * 2.6;
+  camera.near = dist / 100;
+  camera.far = dist * 20;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+function setMetal(key) {
+  if (!METALS[key]) return;
+  activeMetal = key;
+  applyColors();
+  document.querySelectorAll("[data-metal]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.metal === key));
+  });
+}
+
+function setStar(starKey) {
+  activeStar = starKey;
+  applyColors();
+  syncVisibility();
+  document.querySelectorAll("[data-star]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.star === starKey));
+  });
+}
+
+function setEarring(eKey) {
+  activeEarring = eKey;
+  syncVisibility();
+  document.querySelectorAll("[data-earring]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.earring === eKey));
+  });
+  frameVisible(false);
+}
+
+applyColors();
+setMetal(activeMetal);
+
+const loader = new GLTFLoader();
+const draco = new DRACOLoader();
+draco.setDecoderPath(DRACO_PATH);
+draco.setDecoderConfig({ type: "js" });
+loader.setDRACOLoader(draco);
+
+function isGemMesh(o) {
+  if (o.userData && o.userData.part === "gem") return true;
+  if (/_Gem/i.test(o.name || "")) return true;
+  const src = o.material;
+  if (src && src.name && GEM_NAME_RE.test(src.name)) return true;
+  const rp = src?.userData?.rootPath || "";
+  return GEM_NAME_RE.test(rp) || /\.dmat$/i.test(rp);
+}
+
+function isStarMesh(o) {
+  if (o.userData && o.userData.part === "star") return true;
+  if (/_Star$/i.test(o.name || "")) return true;
+  const src = o.material;
+  if (src?.userData?.role === "star") return true;
+  return Boolean(src?.name && /^metal\s*02$/i.test(src.name.trim()));
+}
+
+function onGltfLoaded(gltf) {
+  root = gltf.scene;
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+
+  wrap = new THREE.Group();
+  root.position.sub(center);
+  root.position.y += size.y / 2;
+  wrap.add(root);
+  scene.add(wrap);
+  wrap.updateMatrixWorld(true);
+
+  const gemMeshes = [];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    let eIdx = o.userData && o.userData.earring;
+    let p = o.parent;
+    while (!eIdx && p) {
+      if (p.userData && p.userData.earring) eIdx = p.userData.earring;
+      p = p.parent;
+    }
+    if (eIdx) {
+      const k = String(eIdx);
+      if (!earringGroups.has(k)) earringGroups.set(k, []);
+      earringGroups.get(k).push(o);
+    }
+
+    if (isGemMesh(o)) {
+      gemMeshes.push(o);
+    } else if (isStarMesh(o)) {
+      o.userData._isStar = true;
+      o.material = starMat;
+    } else {
+      o.material = bodyMat;
+    }
+  });
+
+  for (const gm of gemMeshes) {
+    gems.apply(gm, "diamond");
+  }
+
+  shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({
+      map: createShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.01;
+  scene.add(shadow);
+
+  setStar(activeStar);
+  setEarring(activeEarring);
+  loadingEl.classList.add("done");
+}
+
+function onProgress(ev) {
+  if (ev && ev.total) {
+    loadingEl.textContent = "Loading the model · " + Math.round((ev.loaded / ev.total) * 100) + "%";
+  }
+}
+
+function onError(err) {
+  loadingEl.textContent = "Protected preview · Valid access link required";
+  loadingEl.classList.add("error");
+  console.error(err);
+}
+
+const pinGate = document.getElementById("pinGate");
+const pinForm = document.getElementById("pinForm");
+const pinInput = document.getElementById("pinInput");
+const pinSubmit = document.getElementById("pinSubmit");
+const pinError = document.getElementById("pinError");
+
+let cachedEncryptedBytes = null;
+const fetchPromise = fetchEncryptedPayload(ENC_URL, onProgress).then((bytes) => {
+  cachedEncryptedBytes = bytes;
+  return bytes;
+});
+
+setTimeout(() => pinInput.focus(), 50);
+pinForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pinVal = pinInput.value.trim();
+  if (!pinVal) return;
+  pinError.textContent = "";
+  pinSubmit.disabled = true;
+  pinSubmit.textContent = "Decrypting…";
+  try {
+    const encBytes = cachedEncryptedBytes || (await fetchPromise);
+    const decryptedBuffer = await decryptPayloadWithPin(encBytes, pinVal);
+    pinGate.hidden = true;
+    loadingEl.textContent = "Preparing 3D scene…";
+    loader.parse(decryptedBuffer, "", onGltfLoaded, onError);
+  } catch (err) {
+    pinError.textContent = "Invalid PIN code. Please try again.";
+    pinSubmit.disabled = false;
+    pinSubmit.textContent = "Unlock 3D Models";
+    pinInput.select();
+  }
+});
+
+document.querySelectorAll("[data-earring]").forEach((b) => {
+  b.addEventListener("click", () => setEarring(b.dataset.earring));
+});
+document.querySelectorAll("[data-metal]").forEach((b) => {
+  b.addEventListener("click", () => setMetal(b.dataset.metal));
+});
+document.querySelectorAll("[data-star]").forEach((b) => {
+  b.addEventListener("click", () => setStar(b.dataset.star));
+});
+
+const spin = document.getElementById("spin");
+spin.addEventListener("click", () => {
+  controls.autoRotate = !controls.autoRotate;
+  spin.setAttribute("aria-pressed", String(controls.autoRotate));
+});
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  controls.autoRotate = false;
+  spin.setAttribute("aria-pressed", "false");
+}
+
+document.getElementById("reset").addEventListener("click", () => {
+  if (!home) return;
+  camera.position.copy(home.pos);
+  controls.target.copy(home.target);
+  controls.update();
+});
+
+function resize() {
+  const w = host.clientWidth;
+  const h = host.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
