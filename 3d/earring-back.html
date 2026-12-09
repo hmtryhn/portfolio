@@ -258,7 +258,7 @@ body {
   <div class="pin-card">
     <p class="pin-tag">Protected CAD Model</p>
     <h1 class="pin-title">Private 3D Preview</h1>
-    <p class="pin-sub">Enter the 6-digit client PIN to unlock and inspect the back motif variations.</p>
+    <p class="pin-sub">Enter the 6-digit client PIN to unlock and inspect the high-resolution back motif options.</p>
     <form class="pin-form" id="pinForm" autocomplete="off">
       <input class="pin-input" id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="••••••" required autofocus>
       <button class="pin-btn" id="pinSubmit" type="submit">Unlock 3D Models</button>
@@ -311,32 +311,18 @@ const METALS = {
   rose:   { name: "Rose gold",   color: [0.98, 0.58, 0.44] },
 };
 
-const DRACO_PATH = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/";
-const ENC_URL = "crossearring-back.bin";
+// Exact CAD X offsets & motif Z offsets for the 3 variations
+const OPT_CONFIG = {
+  "1": { bin: "cb-b1.bin", cx: 0.0,        motifDz: -0.359 },
+  "2": { bin: "cb-b2.bin", cx: -15.21022,  motifDz: 0.0    },
+  "3": { bin: "cb-b3.bin", cx: -31.38623,  motifDz: 0.0    },
+};
 
-async function fetchEncryptedPayload(url, onProgress) {
+const DRACO_PATH = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/";
+
+async function fetchBytes(url) {
   const resp = await fetch(url);
-  if (!resp.ok) throw new Error("Could not fetch encrypted model");
-  const total = Number(resp.headers.get("content-length")) || 0;
-  if (resp.body && total && onProgress) {
-    const reader = resp.body.getReader();
-    const chunks = [];
-    let loaded = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      loaded += value.byteLength;
-      onProgress({ loaded, total });
-    }
-    const merged = new Uint8Array(loaded);
-    let offset = 0;
-    for (const c of chunks) {
-      merged.set(c, offset);
-      offset += c.byteLength;
-    }
-    return merged;
-  }
+  if (!resp.ok) throw new Error("Could not fetch " + url);
   return new Uint8Array(await resp.arrayBuffer());
 }
 
@@ -422,14 +408,37 @@ const bodyMat = new THREE.MeshPhysicalMaterial({
 });
 
 let activeMetal = METALS[params.get("metal")] ? params.get("metal") : "white";
-let activeEarring = params.get("opt") || "2";
+let activeEarring = OPT_CONFIG[params.get("opt")] ? params.get("opt") : "2";
 let activeSide = "back";
-const earringGroups = new Map();
+let unlockedPin = null;
+
+const root = new THREE.Group();
+// Shift Y so bottom of cross (~ -22.76) sits right above y=0 shadow plane
+root.position.set(15.21022, 22.8, 0);
+scene.add(root);
+
+const shadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({
+    map: createShadowTexture(),
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  })
+);
+shadow.rotation.x = -Math.PI / 2;
+shadow.position.y = -0.35;
+shadow.visible = false;
+scene.add(shadow);
+
+const optionGroups = new Map();
+const optionLoadPromises = new Map();
+const rawByteCache = new Map();
+
+let sharedSceneProto = null;
+let motifSceneProto = null;
 let home = null;
 let lastDist = 30;
-let shadow = null;
-let wrap = null;
-let root = null;
 
 function setMetal(key) {
   if (!METALS[key]) return;
@@ -441,11 +450,88 @@ function setMetal(key) {
 }
 setMetal(activeMetal);
 
-function syncVisibility() {
-  for (const [k, meshes] of earringGroups.entries()) {
-    const show = activeEarring === "all" || k === String(activeEarring);
-    for (const m of meshes) m.visible = show;
+const loader = new GLTFLoader();
+const draco = new DRACOLoader();
+draco.setDecoderPath(DRACO_PATH);
+draco.setDecoderConfig({ type: "js" });
+loader.setDRACOLoader(draco);
+
+function parseGlbBuffer(arrayBuffer) {
+  return new Promise((resolve, reject) => {
+    loader.parse(arrayBuffer, "", (gltf) => resolve(gltf.scene), reject);
+  });
+}
+
+function getCachedFetch(url) {
+  if (!rawByteCache.has(url)) {
+    rawByteCache.set(url, fetchBytes(url));
   }
+  return rawByteCache.get(url);
+}
+
+function isGemMesh(o) {
+  if (o.userData && o.userData.part === "gem") return true;
+  if (/Gem/i.test(o.name || "")) return true;
+  const src = o.material;
+  if (src && src.name && GEM_NAME_RE.test(src.name)) return true;
+  const rp = src?.userData?.rootPath || "";
+  return GEM_NAME_RE.test(rp) || /\.dmat$/i.test(rp);
+}
+
+async function ensureOptionLoaded(optKey) {
+  if (optionGroups.has(optKey)) return optionGroups.get(optKey);
+  if (optionLoadPromises.has(optKey)) return optionLoadPromises.get(optKey);
+
+  const p = (async () => {
+    const cfg = OPT_CONFIG[optKey];
+    const encBody = await getCachedFetch(cfg.bin);
+    const decBody = await decryptPayloadWithPin(encBody, unlockedPin);
+    const bodyScene = await parseGlbBuffer(decBody);
+
+    const grp = new THREE.Group();
+    grp.name = "Earring_Option_" + optKey;
+
+    // 1. Body mesh (already positioned at cfg.cx in CAD space)
+    bodyScene.traverse((o) => {
+      if (o.isMesh) o.material = bodyMat;
+    });
+    grp.add(bodyScene);
+
+    // 2. Clone shared Star + Prongs + Hoop + Diamond (authored at cx=0 -> shift by cfg.cx)
+    const sharedClone = sharedSceneProto.clone(true);
+    sharedClone.position.x += cfg.cx;
+    grp.add(sharedClone);
+
+    // 3. Clone shared 4K smooth Gothic Motif (authored at cx=0 -> shift by cfg.cx and cfg.motifDz)
+    const motifClone = motifSceneProto.clone(true);
+    motifClone.position.x += cfg.cx;
+    motifClone.position.z += cfg.motifDz;
+    motifClone.traverse((o) => {
+      if (o.isMesh) o.material = bodyMat;
+    });
+    grp.add(motifClone);
+
+    grp.visible = false;
+    root.add(grp);
+    root.updateMatrixWorld(true);
+
+    // Apply WebGI diamond shader per stone instance after world transform is attached
+    const gemsInOpt = [];
+    sharedClone.traverse((o) => {
+      if (!o.isMesh) return;
+      if (isGemMesh(o)) gemsInOpt.push(o);
+      else o.material = bodyMat;
+    });
+    for (const gm of gemsInOpt) {
+      gems.apply(gm, "diamond");
+    }
+
+    optionGroups.set(optKey, grp);
+    return grp;
+  })();
+
+  optionLoadPromises.set(optKey, p);
+  return p;
 }
 
 function getSideDir(side) {
@@ -460,24 +546,22 @@ function updateSideButtons() {
 }
 
 function frameVisible() {
-  if (!root || !wrap) return;
-  wrap.updateMatrixWorld(true);
+  root.updateMatrixWorld(true);
   const visBox = new THREE.Box3();
-  root.traverse((o) => {
-    if (o.isMesh && o.visible) visBox.expandByObject(o);
-  });
+  for (const [, grp] of optionGroups.entries()) {
+    if (grp.visible) visBox.expandByObject(grp);
+  }
   if (visBox.isEmpty()) return;
 
   const vSize = visBox.getSize(new THREE.Vector3());
   const vCenter = visBox.getCenter(new THREE.Vector3());
 
-  if (shadow) {
-    shadow.position.x = vCenter.x;
-    shadow.position.z = vCenter.z;
-    shadow.position.y = visBox.min.y - 0.35;
-    const shZ = Math.max(vSize.z * 1.3, Math.min(vSize.x, 16) * 0.65);
-    shadow.scale.set(vSize.x * 1.2, shZ, 1);
-  }
+  shadow.visible = true;
+  shadow.position.x = vCenter.x;
+  shadow.position.z = vCenter.z;
+  shadow.position.y = visBox.min.y - 0.35;
+  const shZ = Math.max(vSize.z * 1.3, Math.min(vSize.x, 16) * 0.65);
+  shadow.scale.set(vSize.x * 1.2, shZ, 1);
 
   const radius = vSize.length() / 2 || 1;
   const target = new THREE.Vector3(vCenter.x, visBox.min.y + vSize.y * 0.46, vCenter.z);
@@ -501,13 +585,26 @@ function frameVisible() {
   controls.update();
 }
 
-function setEarring(eKey) {
+async function selectEarring(eKey) {
+  if (!unlockedPin) return;
   activeEarring = eKey;
-  syncVisibility();
   document.querySelectorAll("[data-earring]").forEach((b) => {
     b.setAttribute("aria-pressed", String(b.dataset.earring === eKey));
   });
+
+  const needed = eKey === "all" ? ["1", "2", "3"] : [eKey];
+  const needsWait = needed.some((k) => !optionGroups.has(k));
+  if (needsWait) {
+    loadingEl.textContent = "Loading high-res option…";
+    loadingEl.classList.remove("done");
+  }
+  await Promise.all(needed.map((k) => ensureOptionLoaded(k)));
+
+  for (const [k, grp] of optionGroups.entries()) {
+    grp.visible = eKey === "all" || k === String(eKey);
+  }
   frameVisible();
+  loadingEl.classList.add("done");
 }
 
 function setSide(side) {
@@ -520,98 +617,16 @@ function setSide(side) {
   controls.update();
 }
 
-const loader = new GLTFLoader();
-const draco = new DRACOLoader();
-draco.setDecoderPath(DRACO_PATH);
-draco.setDecoderConfig({ type: "js" });
-loader.setDRACOLoader(draco);
-
-function isGemMesh(o) {
-  if (o.userData && o.userData.part === "gem") return true;
-  if (/_Gem/i.test(o.name || "")) return true;
-  const src = o.material;
-  if (src && src.name && GEM_NAME_RE.test(src.name)) return true;
-  const rp = src?.userData?.rootPath || "";
-  return GEM_NAME_RE.test(rp) || /\.dmat$/i.test(rp);
-}
-
-function onGltfLoaded(gltf) {
-  root = gltf.scene;
-  root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-
-  wrap = new THREE.Group();
-  root.position.sub(center);
-  root.position.y += size.y / 2;
-  wrap.add(root);
-  scene.add(wrap);
-  wrap.updateMatrixWorld(true);
-
-  const gemMeshes = [];
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    let eIdx = o.userData && o.userData.earring;
-    let p = o.parent;
-    while (!eIdx && p) {
-      if (p.userData && p.userData.earring) eIdx = p.userData.earring;
-      p = p.parent;
-    }
-    if (eIdx) {
-      const k = String(eIdx);
-      if (!earringGroups.has(k)) earringGroups.set(k, []);
-      earringGroups.get(k).push(o);
-    }
-
-    if (isGemMesh(o)) gemMeshes.push(o);
-    else o.material = bodyMat;
-  });
-
-  for (const gm of gemMeshes) {
-    gems.apply(gm, "diamond");
-  }
-
-  shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({
-      map: createShadowTexture(),
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false,
-    })
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = -0.35;
-  scene.add(shadow);
-
-  setEarring(activeEarring);
-  loadingEl.classList.add("done");
-}
-
-function onProgress(ev) {
-  if (ev && ev.total) {
-    loadingEl.textContent = "Loading the model · " + Math.round((ev.loaded / ev.total) * 100) + "%";
-  }
-}
-
-function onError(err) {
-  loadingEl.textContent = "Protected preview · Valid access link required";
-  loadingEl.classList.add("error");
-  console.error(err);
-}
+// Pre-fetch initial option assets right away while PIN gate is visible
+getCachedFetch("cb-shared.bin");
+getCachedFetch("cb-motif.bin");
+getCachedFetch(OPT_CONFIG[activeEarring].bin);
 
 const pinGate = document.getElementById("pinGate");
 const pinForm = document.getElementById("pinForm");
 const pinInput = document.getElementById("pinInput");
 const pinSubmit = document.getElementById("pinSubmit");
 const pinError = document.getElementById("pinError");
-
-let cachedEncryptedBytes = null;
-const fetchPromise = fetchEncryptedPayload(ENC_URL, onProgress).then((bytes) => {
-  cachedEncryptedBytes = bytes;
-  return bytes;
-});
 
 setTimeout(() => pinInput.focus(), 50);
 pinForm.addEventListener("submit", async (e) => {
@@ -622,11 +637,33 @@ pinForm.addEventListener("submit", async (e) => {
   pinSubmit.disabled = true;
   pinSubmit.textContent = "Decrypting…";
   try {
-    const encBytes = cachedEncryptedBytes || (await fetchPromise);
-    const decryptedBuffer = await decryptPayloadWithPin(encBytes, pinVal);
+    const [encShared, encMotif, encInitBody] = await Promise.all([
+      getCachedFetch("cb-shared.bin"),
+      getCachedFetch("cb-motif.bin"),
+      getCachedFetch(OPT_CONFIG[activeEarring].bin),
+    ]);
+    // Validate PIN on cb-shared.bin first
+    const decShared = await decryptPayloadWithPin(encShared, pinVal);
+    unlockedPin = pinVal;
     pinGate.hidden = true;
-    loadingEl.textContent = "Preparing 3D scene…";
-    loader.parse(decryptedBuffer, "", onGltfLoaded, onError);
+    loadingEl.textContent = "Preparing high-resolution 3D scene…";
+
+    const [decMotif] = await Promise.all([
+      decryptPayloadWithPin(encMotif, pinVal),
+    ]);
+    [sharedSceneProto, motifSceneProto] = await Promise.all([
+      parseGlbBuffer(decShared),
+      parseGlbBuffer(decMotif),
+    ]);
+
+    await selectEarring(activeEarring);
+
+    // Warm remaining options quietly in the background
+    for (const k of ["1", "2", "3"]) {
+      if (!optionGroups.has(k)) {
+        ensureOptionLoaded(k).catch(() => {});
+      }
+    }
   } catch (err) {
     pinError.textContent = "Invalid PIN code. Please try again.";
     pinSubmit.disabled = false;
@@ -636,7 +673,7 @@ pinForm.addEventListener("submit", async (e) => {
 });
 
 document.querySelectorAll("[data-earring]").forEach((b) => {
-  b.addEventListener("click", () => setEarring(b.dataset.earring));
+  b.addEventListener("click", () => selectEarring(b.dataset.earring));
 });
 document.querySelectorAll("[data-metal]").forEach((b) => {
   b.addEventListener("click", () => setMetal(b.dataset.metal));
