@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D Model Preview</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,500&family=IBM+Plex+Mono:wght@400;500&family=Jost:wght@400;500&display=swap">
+<style>
+:root {
+  --stage: #e6e8e9;
+  --ink: #101317;
+  --ink-soft: #5d636a;
+  --accent: #0b7352;
+  --line: rgba(16, 19, 23, 0.14);
+  --chip: rgba(255, 255, 255, 0.66);
+  --font-display: "Bodoni Moda", "Didot", Georgia, serif;
+  --font-ui: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--stage);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+[hidden] { display: none !important; }
+.stage { position: fixed; inset: 0; }
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.stage canvas:active { cursor: grabbing; }
+
+.pin-gate {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--stage);
+  z-index: 20;
+  transition: opacity .35s ease;
+}
+.pin-card {
+  width: min(320px, 100%);
+  padding: 28px 24px 24px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(16, 19, 23, 0.06);
+  text-align: center;
+  display: grid;
+  gap: 12px;
+}
+.pin-tag {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.pin-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 26px;
+  color: var(--ink);
+}
+.pin-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+.pin-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+.pin-input {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: 500 18px/1 var(--font-mono);
+  letter-spacing: 0.28em;
+  text-align: center;
+  padding: 12px 14px;
+  border-radius: 10px;
+  outline: none;
+  transition: border-color .2s;
+}
+.pin-input:focus { border-color: var(--ink); }
+.pin-btn {
+  appearance: none;
+  border: 0;
+  background: var(--ink);
+  color: #fff;
+  font: 500 13px/1 var(--font-ui);
+  letter-spacing: 0.04em;
+  padding: 13px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: opacity .2s;
+}
+.pin-btn:hover { opacity: 0.9; }
+.pin-btn:disabled { opacity: 0.5; cursor: wait; }
+.pin-err {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #b42318;
+  min-height: 15px;
+}
+
+.top-bar {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  max-width: calc(100vw - 24px);
+  flex-wrap: wrap;
+  justify-content: center;
+  z-index: 3;
+}
+.top-bar button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px/1 var(--font-ui);
+  padding: 8px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.top-bar button:hover { background: rgba(255, 255, 255, 0.7); }
+.top-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.top-bar button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .14);
+}
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  max-width: calc(100vw - 20px);
+  flex-wrap: wrap;
+  justify-content: center;
+  z-index: 3;
+}
+.bar button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px/1 var(--font-ui);
+  padding: 7px 11px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.bar button:hover { background: rgba(255, 255, 255, 0.7); }
+.bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bar button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+}
+.sep { width: 1px; height: 18px; background: var(--line); margin: 0 2px; }
+.grp-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 0 5px 0 7px;
+  user-select: none;
+}
+.sec-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.hint {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  right: max(20px, env(safe-area-inset-right, 0px));
+  font-size: 12px;
+  color: var(--ink-soft);
+  text-align: right;
+  line-height: 1.5;
+  pointer-events: none;
+  z-index: 2;
+}
+.loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  pointer-events: none;
+  transition: opacity .4s;
+  z-index: 1;
+}
+.loading.done { opacity: 0; }
+.loading.error { pointer-events: auto; color: var(--ink); }
+
+@media (max-width: 920px) { .hint { display: none; } }
+@media (max-width: 560px) {
+  .bar { border-radius: 18px; padding: 5px 6px; gap: 3px; }
+  .bar button { font-size: 11px; padding: 6px 8px; gap: 4px; }
+  .top-bar button { font-size: 11px; padding: 7px 10px; }
+  .grp-tag { padding: 0 4px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="pin-gate" id="pinGate">
+  <div class="pin-card">
+    <p class="pin-tag">Protected CAD Model</p>
+    <h1 class="pin-title">Private 3D Preview</h1>
+    <p class="pin-sub" id="pinSub">Enter the client PIN to unlock and inspect the 3D model.</p>
+    <form class="pin-form" id="pinForm" autocomplete="off">
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="32" placeholder="••••••" required autofocus>
+      <button class="pin-btn" id="pinSubmit" type="submit">Unlock 3D Model</button>
+      <p class="pin-err" id="pinError"></p>
+    </form>
+  </div>
+</div>
+
+<div class="top-bar" id="topBar" role="toolbar" aria-label="Option selection" hidden></div>
+
+<div class="stage" id="stage"></div>
+<div class="hint">Drag to rotate · Right-drag to pan<br>Scroll or pinch to zoom</div>
+<div class="loading" id="loading">Loading the model</div>
+
+<div class="bar" role="toolbar" aria-label="View controls">
+  <span class="grp-tag" id="metalTag" hidden>Metal</span>
+  <button aria-pressed="true" data-metal="yellow"><span class="dot" style="background:#e2b45a"></span>Yellow</button>
+  <button aria-pressed="false" data-metal="white"><span class="dot" style="background:#dfe1e3"></span>White</button>
+  <button aria-pressed="false" data-metal="rose"><span class="dot" style="background:#e4ad97"></span>Rose</button>
+  <span class="sec-wrap" id="secControls" hidden>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="grp-tag" id="secTag">Metal 2</span>
+    <button aria-pressed="true" data-star="match">Match</button>
+    <button aria-pressed="false" data-star="white"><span class="dot" style="background:#dfe1e3"></span>White</button>
+    <button aria-pressed="false" data-star="yellow"><span class="dot" style="background:#e2b45a"></span>Yellow</button>
+    <button aria-pressed="false" data-star="rose"><span class="dot" style="background:#e4ad97"></span>Rose</button>
+    <button aria-pressed="false" data-star="off" id="secOffBtn" hidden>Off</button>
+  </span>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="spin" aria-pressed="true">Spin</button>
+  <button id="reset" aria-pressed="false">Reset</button>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { createGemSystem, GEM_NAME_RE } from "./gems.js";
+
+// Each payload entry represents one encrypted GLB stream (single URL or chunked URLs >20 MB).
+// Example: [{ label: "Option 1", urls: ["item.bin"] }]
+const PAYLOADS = [{"label":"Option 1","urls":["crossearring-final.bin"]}];
+const DEFAULT_METAL = "white";
+const UNLOCK_LABEL = "Unlock 3D Model";
+const PREVIEW_SLUG = "crossearring-final";
+const REPO_BRANCH = "ag/crossearring-final";
+const IS_LOCAL_HOST = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+
+const METALS = {
+  yellow: { name: "Yellow gold", color: [1.0, 0.66, 0.26] },
+  white:  { name: "White gold",  color: [0.86, 0.86, 0.85] },
+  rose:   { name: "Rose gold",   color: [0.98, 0.58, 0.44] },
+};
+
+const DRACO_PATH = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/";
+
+async function resolvePayloadSource(cacheBustTag) {
+  if (IS_LOCAL_HOST) {
+    return { base: "", suffix: "?v=" + encodeURIComponent(cacheBustTag || String(Date.now())) };
+  }
+  try {
+    const apiUrl =
+      "https://api.github.com/repos/hmtryhn/portfolio/commits?sha=" +
+      encodeURIComponent(REPO_BRANCH) +
+      "&per_page=1";
+    const r = await fetch(apiUrl, { cache: "no-store" });
+    if (r.ok) {
+      const arr = await r.json();
+      if (Array.isArray(arr) && arr[0] && arr[0].sha) {
+        return {
+          base: "https://raw.githubusercontent.com/hmtryhn/portfolio/" + arr[0].sha + "/3d/",
+          suffix: "",
+        };
+      }
+    }
+  } catch {
+  }
+  return { base: "", suffix: "?v=" + encodeURIComponent(cacheBustTag || String(Date.now())) };
+}
+
+async function fetchSingleChunk(url, onChunkBytes) {
+  const resp = await fetch(url, { cache: "no-store" });
+  if (!resp.ok) throw new Error("Could not fetch encrypted model");
+  const total = Number(resp.headers.get("content-length")) || 0;
+  if (resp.body && onChunkBytes) {
+    const reader = resp.body.getReader();
+    const parts = [];
+    let loaded = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      loaded += value.byteLength;
+      onChunkBytes(value.byteLength, total);
+    }
+    const merged = new Uint8Array(loaded);
+    let offset = 0;
+    for (const p of parts) {
+      merged.set(p, offset);
+      offset += p.byteLength;
+    }
+    return merged;
+  }
+  const buf = new Uint8Array(await resp.arrayBuffer());
+  if (onChunkBytes) onChunkBytes(buf.byteLength, buf.byteLength);
+  return buf;
+}
+
+async function fetchAllPayloads(payloadDefs, onProgress, cacheBustTag = "") {
+  const src = await resolvePayloadSource(cacheBustTag);
+  let loadedBytes = 0;
+  let knownTotal = 0;
+  const results = [];
+  for (const item of payloadDefs) {
+    const urls = Array.isArray(item.urls) ? item.urls : [item.url];
+    const chunks = [];
+    let itemLen = 0;
+    for (const u of urls) {
+      const resolvedUrl = /^https?:\/\//i.test(u) ? u : (src.base + u + src.suffix);
+      let addedTotal = false;
+      const bytes = await fetchSingleChunk(resolvedUrl, (delta, contentLen) => {
+        if (!addedTotal && contentLen > 0) {
+          knownTotal += contentLen;
+          addedTotal = true;
+        }
+        loadedBytes += delta;
+        if (onProgress && knownTotal > 0) {
+          onProgress({ loaded: loadedBytes, total: knownTotal });
+        }
+      });
+      chunks.push(bytes);
+      itemLen += bytes.byteLength;
+    }
+    const merged = new Uint8Array(itemLen);
+    let pos = 0;
+    for (const c of chunks) {
+      merged.set(c, pos);
+      pos += c.byteLength;
+    }
+    results.push({ label: item.label || "", bytes: merged });
+  }
+  return results;
+}
+
+async function decryptPayloadWithPin(rawBytes, pinStr) {
+  const salt = rawBytes.slice(0, 16);
+  const iv = rawBytes.slice(16, 28);
+  const ciphertext = rawBytes.slice(28);
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(pinStr.trim()),
+    { name: "PBKDF2" },
+    false,
+    ["deriveKey"]
+  );
+  const aesKey = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: 250000,
+      hash: "SHA-256",
+    },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+  return await crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ciphertext);
+}
+
+function createShadowTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  r.addColorStop(0, "rgba(30,32,36,0.52)");
+  r.addColorStop(0.45, "rgba(30,32,36,0.20)");
+  r.addColorStop(1, "rgba(30,32,36,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const params = new URLSearchParams(location.search);
+const loadingEl = document.getElementById("loading");
+const host = document.getElementById("stage");
+const topBar = document.getElementById("topBar");
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#e6e8e9");
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 4000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = true;
+controls.screenSpacePanning = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.5;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+new RGBELoader().load("studio_1k.hdr", (tex) => {
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  const envScene = new THREE.Scene();
+  envScene.background = tex;
+  scene.environment = pmrem.fromScene(envScene, 0.016).texture;
+  tex.dispose();
+});
+
+const gems = createGemSystem(renderer, "env-gem-002.exr");
+
+const bodyMat = new THREE.MeshPhysicalMaterial({
+  metalness: 1,
+  roughness: 0.055,
+  envMapIntensity: 0.95,
+  side: THREE.DoubleSide,
+});
+const starMat = new THREE.MeshPhysicalMaterial({
+  metalness: 1,
+  roughness: 0.05,
+  envMapIntensity: 1.0,
+  side: THREE.DoubleSide,
+});
+
+const initMetalKey = METALS[params.get("metal")] ? params.get("metal") : (METALS[DEFAULT_METAL] ? DEFAULT_METAL : "yellow");
+let activeMetal = initMetalKey;
+let activeStar = "match";
+let activeOption = params.get("option") || "1";
+const optionGroups = new Map();
+const optionLabels = new Map();
+const optionOffsets = new Map();
+let home = null;
+let shadow = null;
+let wrap = null;
+
+function applyColors() {
+  const bodyPreset = METALS[activeMetal] || METALS.yellow;
+  bodyMat.color.setRGB(...bodyPreset.color, THREE.LinearSRGBColorSpace);
+
+  const starColorKey = activeStar === "match" ? activeMetal : activeStar;
+  const starPreset = METALS[starColorKey] || bodyPreset;
+  starMat.color.setRGB(...starPreset.color, THREE.LinearSRGBColorSpace);
+}
+
+function syncVisibility() {
+  const isAll = activeOption === "all";
+  for (const [k, entry] of optionGroups.entries()) {
+    const showGroup = isAll || k === String(activeOption);
+    if (entry.container) {
+      const dx = isAll ? (optionOffsets.get(k) || 0) : 0;
+      entry.container.position.x = (entry.baseX || 0) + dx;
+    }
+    for (const m of entry.meshes) {
+      const isStar = Boolean(m.userData && m.userData._isStar);
+      m.visible = showGroup && (!isStar || activeStar !== "off");
+    }
+  }
+}
+
+function frameVisible(keepAngle) {
+  if (!wrap) return;
+  wrap.updateMatrixWorld(true);
+  const visBox = new THREE.Box3();
+  wrap.traverse((o) => {
+    if (o.isMesh && o.visible) visBox.expandByObject(o);
+  });
+  if (visBox.isEmpty()) return;
+
+  const vSize = visBox.getSize(new THREE.Vector3());
+  const vCenter = visBox.getCenter(new THREE.Vector3());
+
+  if (shadow) {
+    shadow.position.x = vCenter.x;
+    shadow.position.z = vCenter.z;
+    shadow.position.y = visBox.min.y - 0.35;
+    const shZ = Math.max(vSize.z * 2.1, Math.min(vSize.x, 18) * 0.55);
+    shadow.scale.set(Math.max(vSize.x * 1.25, 1), Math.max(shZ, 1), 1);
+  }
+
+  const radius = vSize.length() / 2 || 1;
+  const target = new THREE.Vector3(vCenter.x, visBox.min.y + vSize.y * 0.50, vCenter.z);
+  const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
+  const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+  const dist = (radius / Math.sin(Math.min(vHalf, hHalf))) * 1.04;
+  const defaultDir = new THREE.Vector3(0.22, 0.12, 1.0).normalize();
+  const dir = keepAngle
+    ? camera.position.clone().sub(controls.target).normalize()
+    : defaultDir.clone();
+  if (dir.lengthSq() < 1e-4) dir.copy(defaultDir);
+
+  home = {
+    pos: target.clone().addScaledVector(defaultDir, dist),
+    target: target.clone(),
+  };
+  camera.position.copy(target).addScaledVector(dir, dist);
+  controls.target.copy(target);
+  controls.minDistance = dist * 0.2;
+  controls.maxDistance = dist * 2.8;
+  camera.near = Math.max(dist / 120, 0.01);
+  camera.far = dist * 25;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+function setMetal(key) {
+  if (!METALS[key]) return;
+  activeMetal = key;
+  applyColors();
+  document.querySelectorAll("[data-metal]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.metal === key));
+  });
+}
+
+function setStar(starKey) {
+  activeStar = starKey;
+  applyColors();
+  syncVisibility();
+  document.querySelectorAll("[data-star]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.star === starKey));
+  });
+}
+
+function setOption(oKey) {
+  activeOption = oKey;
+  syncVisibility();
+  document.querySelectorAll("[data-option]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.option === oKey));
+  });
+  frameVisible(false);
+}
+
+applyColors();
+setMetal(activeMetal);
+
+const loader = new GLTFLoader();
+const draco = new DRACOLoader();
+draco.setDecoderPath(DRACO_PATH);
+draco.setDecoderConfig({ type: "js" });
+loader.setDRACOLoader(draco);
+
+function isGemMesh(o) {
+  if (o.userData && o.userData.part === "gem") return true;
+  if (/(^|_)gem/i.test(o.name || "")) return true;
+  const src = o.material;
+  if (src && src.name && GEM_NAME_RE.test(src.name)) return true;
+  const rp = src?.userData?.rootPath || "";
+  return GEM_NAME_RE.test(rp) || /\.dmat$/i.test(rp);
+}
+
+function detectStoneKind(o) {
+  const hint = [
+    o.userData?.stone || "",
+    o.name || "",
+    o.material?.name || "",
+    o.material?.userData?.rootPath || "",
+  ].join(" ");
+  if (/emerald|zumrut|zümrüt/i.test(hint)) return "emerald";
+  if (/ruby|yakut/i.test(hint)) return "ruby";
+  return "diamond";
+}
+
+function isStarMesh(o) {
+  if (o.userData && o.userData.part === "star") return true;
+  if (/_Star$/i.test(o.name || "")) return true;
+  const src = o.material;
+  if (src?.userData?.role === "star") return true;
+  return Boolean(src?.name && /^metal\s*02$/i.test(src.name.trim()));
+}
+
+function ensureGemCaptureOffsets(gm) {
+  const geom = gm.geometry;
+  if (geom.userData && geom.userData.normalsCaptureOffsets) return;
+  if (gm.userData && gm.userData.normalsCaptureOffsets) {
+    geom.userData.normalsCaptureOffsets = gm.userData.normalsCaptureOffsets;
+    return;
+  }
+  geom.computeBoundingSphere();
+  const bs = geom.boundingSphere;
+  const c = bs ? bs.center.clone() : new THREE.Vector3();
+  if (c.lengthSq() > 1e-6) {
+    const centered = geom.clone();
+    centered.translate(-c.x, -c.y, -c.z);
+    centered.computeBoundingSphere();
+    gm.geometry = centered;
+    const localShift = c.clone().multiply(gm.scale).applyQuaternion(gm.quaternion);
+    gm.position.add(localShift);
+    gm.updateMatrixWorld(true);
+  }
+  const activeGeom = gm.geometry;
+  activeGeom.computeBoundingSphere();
+  const r = (activeGeom.boundingSphere && activeGeom.boundingSphere.radius > 1e-6)
+    ? activeGeom.boundingSphere.radius
+    : 1.0;
+  const m = new THREE.Matrix4().makeScale(r, r, r);
+  activeGeom.userData.normalsCaptureOffsets = {
+    center: [0, 0, 0],
+    centerOffset: [0, 0, 0],
+    radius: 1.0,
+    offsetMatrix: m.toArray(),
+    offsetMatrixInv: m.clone().invert().toArray(),
+  };
+}
+
+function findOptionMeta(obj, fallbackKey, fallbackLabel) {
+  let cur = obj;
+  while (cur) {
+    const ud = cur.userData;
+    if (ud && (ud.option !== undefined || ud.earring !== undefined)) {
+      const k = String(ud.option !== undefined ? ud.option : ud.earring);
+      const lbl = ud.optionLabel || ("Option " + k);
+      return { key: k, label: lbl };
+    }
+    cur = cur.parent;
+  }
+  return { key: String(fallbackKey), label: fallbackLabel || ("Option " + fallbackKey) };
+}
+
+function parseBufferAsync(arrayBuffer) {
+  return new Promise((resolve, reject) => {
+    loader.parse(arrayBuffer, "", resolve, reject);
+  });
+}
+
+function buildOptionToolbar() {
+  if (optionGroups.size <= 1) {
+    topBar.hidden = true;
+    return;
+  }
+  topBar.innerHTML = "";
+  const keys = Array.from(optionGroups.keys());
+  if (!optionGroups.has(String(activeOption)) && activeOption !== "all") {
+    activeOption = keys[0];
+  }
+  for (const k of keys) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.option = k;
+    btn.textContent = optionLabels.get(k) || ("Option " + k);
+    btn.setAttribute("aria-pressed", String(k === String(activeOption)));
+    btn.addEventListener("click", () => setOption(k));
+    topBar.appendChild(btn);
+  }
+  const sep = document.createElement("span");
+  sep.className = "sep";
+  sep.setAttribute("aria-hidden", "true");
+  topBar.appendChild(sep);
+
+  const allBtn = document.createElement("button");
+  allBtn.type = "button";
+  allBtn.dataset.option = "all";
+  allBtn.textContent = "Compare All";
+  allBtn.setAttribute("aria-pressed", String(activeOption === "all"));
+  allBtn.addEventListener("click", () => setOption("all"));
+  topBar.appendChild(allBtn);
+  topBar.hidden = false;
+}
+
+function computeCompareOffsets() {
+  if (optionGroups.size <= 1) return;
+  const boxes = [];
+  for (const [k, entry] of optionGroups.entries()) {
+    const b = new THREE.Box3();
+    for (const m of entry.meshes) b.expandByObject(m);
+    if (!b.isEmpty()) {
+      boxes.push({
+        key: k,
+        center: b.getCenter(new THREE.Vector3()),
+        size: b.getSize(new THREE.Vector3()),
+      });
+    }
+  }
+  if (boxes.length <= 1) return;
+  // Check if options overlap near the same X coordinate; if so, space them cleanly for Compare All.
+  let minSep = Infinity;
+  let avgWidth = 0;
+  for (const b of boxes) avgWidth += b.size.x;
+  avgWidth = avgWidth / boxes.length || 1;
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const dx = Math.abs(boxes[i].center.x - boxes[j].center.x);
+      if (dx < minSep) minSep = dx;
+    }
+  }
+  if (minSep < avgWidth * 0.45) {
+    const step = avgWidth * 1.45;
+    const totalSpan = step * (boxes.length - 1);
+    boxes.forEach((b, idx) => {
+      const targetX = -totalSpan / 2 + idx * step;
+      optionOffsets.set(b.key, targetX - b.center.x);
+    });
+  }
+}
+
+function onAllScenesLoaded(gltfs, preserveView = false) {
+  const savedPos = preserveView && home ? camera.position.clone() : null;
+  const savedTarget = preserveView && home ? controls.target.clone() : null;
+
+  if (wrap) {
+    wrap.traverse((o) => {
+      if (o.isMesh && o.geometry) o.geometry.dispose();
+    });
+    scene.remove(wrap);
+    wrap = null;
+  }
+  if (shadow) {
+    if (shadow.geometry) shadow.geometry.dispose();
+    if (shadow.material) {
+      if (shadow.material.map) shadow.material.map.dispose();
+      shadow.material.dispose();
+    }
+    scene.remove(shadow);
+    shadow = null;
+  }
+  optionGroups.clear();
+  optionLabels.clear();
+  optionOffsets.clear();
+  document.getElementById("metalTag").hidden = true;
+  document.getElementById("secControls").hidden = true;
+  document.getElementById("secTag").textContent = "Metal 2";
+  const secOffEl = document.getElementById("secOffBtn");
+  secOffEl.textContent = "Off";
+  secOffEl.hidden = true;
+  topBar.innerHTML = "";
+  topBar.hidden = true;
+
+  wrap = new THREE.Group();
+  scene.add(wrap);
+
+  const gemEntries = [];
+  let hasStarPart = false;
+  let starNamedExplicitly = false;
+
+  gltfs.forEach((entry, idx) => {
+    const root = entry.gltf.scene;
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+
+    root.position.sub(center);
+    root.position.y += size.y / 2;
+    root.updateMatrixWorld(true);
+
+    // Group meshes by option key so each option has a container for Compare All spacing.
+    const defaultKey = String(idx + 1);
+    const defaultLabel = entry.label || ("Option " + defaultKey);
+
+    if (gltfs.length > 1) {
+      const optContainer = new THREE.Group();
+      optContainer.add(root);
+      wrap.add(optContainer);
+      optContainer.updateMatrixWorld(true);
+      optionGroups.set(defaultKey, { container: optContainer, baseX: optContainer.position.x, meshes: [] });
+      optionLabels.set(defaultKey, defaultLabel);
+
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        optionGroups.get(defaultKey).meshes.push(o);
+      });
+    } else {
+      wrap.add(root);
+      wrap.updateMatrixWorld(true);
+      // Inspect if single GLB has multiple option subtrees
+      const tempByKey = new Map();
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        const meta = findOptionMeta(o, "1", entry.label || "Option 1");
+        if (!tempByKey.has(meta.key)) {
+          tempByKey.set(meta.key, []);
+          optionLabels.set(meta.key, meta.label);
+        }
+        tempByKey.get(meta.key).push(o);
+      });
+      if (tempByKey.size > 1) {
+        for (const [k, meshes] of tempByKey.entries()) {
+          const optContainer = new THREE.Group();
+          wrap.add(optContainer);
+          optContainer.updateMatrixWorld(true);
+          for (const m of meshes) {
+            optContainer.attach(m);
+          }
+          optionGroups.set(k, { container: optContainer, baseX: optContainer.position.x, meshes });
+        }
+      } else {
+        for (const [k, meshes] of tempByKey.entries()) {
+          optionGroups.set(k, { container: null, baseX: 0, meshes });
+        }
+      }
+    }
+
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      if (isGemMesh(o)) {
+        gemEntries.push({ mesh: o, kind: detectStoneKind(o) });
+      } else if (isStarMesh(o)) {
+        hasStarPart = true;
+        if (/star|yildiz|yıldız/i.test((o.name || "") + " " + (o.userData?.partLabel || ""))) {
+          starNamedExplicitly = true;
+        }
+        o.userData._isStar = true;
+        o.material = starMat;
+      } else {
+        o.material = bodyMat;
+      }
+    });
+  });
+
+  for (const ge of gemEntries) {
+    ensureGemCaptureOffsets(ge.mesh);
+    gems.apply(ge.mesh, ge.kind);
+  }
+
+  if (hasStarPart) {
+    document.getElementById("metalTag").hidden = false;
+    document.getElementById("secControls").hidden = false;
+    if (starNamedExplicitly) {
+      document.getElementById("secTag").textContent = "Star";
+      const offBtn = document.getElementById("secOffBtn");
+      offBtn.textContent = "No Star";
+      offBtn.hidden = false;
+    }
+  }
+
+  shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({
+      map: createShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = -0.35;
+  scene.add(shadow);
+
+  computeCompareOffsets();
+  buildOptionToolbar();
+  setStar(activeStar);
+  setOption(optionGroups.size > 1 ? activeOption : Array.from(optionGroups.keys())[0] || "1");
+  if (preserveView && savedPos && savedTarget) {
+    camera.position.copy(savedPos);
+    controls.target.copy(savedTarget);
+    controls.update();
+  }
+  loadingEl.classList.add("done");
+}
+
+function onProgress(ev) {
+  if (ev && ev.total) {
+    const pct = Math.min(100, Math.round((ev.loaded / ev.total) * 100));
+    loadingEl.textContent = "Loading the model · " + pct + "%";
+  }
+}
+
+function onError(err) {
+  loadingEl.textContent = "Protected preview · Valid access link required";
+  loadingEl.classList.add("error");
+  console.error(err);
+}
+
+const pinGate = document.getElementById("pinGate");
+const pinForm = document.getElementById("pinForm");
+const pinInput = document.getElementById("pinInput");
+const pinSubmit = document.getElementById("pinSubmit");
+const pinError = document.getElementById("pinError");
+
+let cachedPayloads = null;
+let unlockedPin = "";
+let livePollStarted = false;
+
+function startLocalLiveReload() {
+  if (!IS_LOCAL_HOST || livePollStarted) return;
+  livePollStarted = true;
+  let lastLiveVer = null;
+  let isReloading = false;
+  const verUrl = "/__live_version?slug=" + encodeURIComponent(PREVIEW_SLUG);
+
+  async function pollVersion() {
+    if (isReloading || !unlockedPin) return;
+    try {
+      const resp = await fetch(verUrl, { cache: "no-store" });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const ver = data && data.version ? String(data.version) : "";
+      if (!ver) return;
+      if (lastLiveVer === null) {
+        lastLiveVer = ver;
+        return;
+      }
+      if (ver !== lastLiveVer) {
+        isReloading = true;
+        loadingEl.textContent = "Updating 3D model…";
+        loadingEl.classList.remove("done", "error");
+        const items = await fetchAllPayloads(PAYLOADS, null, ver);
+        const decryptedList = [];
+        for (const item of items) {
+          const buf = await decryptPayloadWithPin(item.bytes, unlockedPin);
+          decryptedList.push({ label: item.label, buffer: buf });
+        }
+        const loadedGltfs = [];
+        for (const dec of decryptedList) {
+          const gltf = await parseBufferAsync(dec.buffer);
+          loadedGltfs.push({ label: dec.label, gltf });
+        }
+        onAllScenesLoaded(loadedGltfs, true);
+        lastLiveVer = ver;
+      }
+    } catch {
+    } finally {
+      isReloading = false;
+      loadingEl.classList.add("done");
+    }
+  }
+
+  pollVersion();
+  setInterval(pollVersion, 1500);
+}
+
+const fetchPromise = fetchAllPayloads(PAYLOADS, onProgress).then((items) => {
+  cachedPayloads = items;
+  return items;
+});
+
+setTimeout(() => pinInput.focus(), 50);
+pinForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pinVal = pinInput.value.trim();
+  if (!pinVal) return;
+  pinError.textContent = "";
+  pinSubmit.disabled = true;
+  pinSubmit.textContent = "Decrypting…";
+  try {
+    const items = cachedPayloads || (await fetchPromise);
+    const decryptedList = [];
+    for (const item of items) {
+      const buf = await decryptPayloadWithPin(item.bytes, pinVal);
+      decryptedList.push({ label: item.label, buffer: buf });
+    }
+    unlockedPin = pinVal;
+    pinInput.value = "";
+    pinGate.hidden = true;
+    loadingEl.textContent = "Preparing 3D scene…";
+    const loadedGltfs = [];
+    for (const dec of decryptedList) {
+      const gltf = await parseBufferAsync(dec.buffer);
+      loadedGltfs.push({ label: dec.label, gltf });
+    }
+    onAllScenesLoaded(loadedGltfs, false);
+    startLocalLiveReload();
+  } catch (err) {
+    pinError.textContent = "Invalid PIN code. Please try again.";
+    pinSubmit.disabled = false;
+    pinSubmit.textContent = UNLOCK_LABEL;
+    pinInput.select();
+  }
+});
+
+document.querySelectorAll("[data-metal]").forEach((b) => {
+  b.addEventListener("click", () => setMetal(b.dataset.metal));
+});
+document.querySelectorAll("[data-star]").forEach((b) => {
+  b.addEventListener("click", () => setStar(b.dataset.star));
+});
+
+const spin = document.getElementById("spin");
+spin.addEventListener("click", () => {
+  controls.autoRotate = !controls.autoRotate;
+  spin.setAttribute("aria-pressed", String(controls.autoRotate));
+});
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  controls.autoRotate = false;
+  spin.setAttribute("aria-pressed", "false");
+}
+
+document.getElementById("reset").addEventListener("click", () => {
+  if (!home) return;
+  camera.position.copy(home.pos);
+  controls.target.copy(home.target);
+  controls.update();
+});
+
+function resize() {
+  const w = host.clientWidth;
+  const h = host.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
