@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Önizleme</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#121619;color:#f4f1ea;font:18px/1.5 system-ui,sans-serif}form{display:grid;gap:1rem;width:min(26rem,86vw)}input,button{font:inherit;padding:.8rem 1rem;border:0;border-radius:4px}button{background:#d63a16;color:#fff;font-weight:600;cursor:pointer}p{margin:0;min-height:1.5em}</style></head>
+<body><form><label for="p">Önizleme parolası</label><input id="p" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus><button>Aç</button><p role="status"></p></form>
+<script type="module">
+// Şifreli parçaları bu sayfanın içinde açar. Parola ve anahtar yalnız bu sekmenin belleğinde durur.
+const $=q=>document.querySelector(q),s=$("p"),te=new TextEncoder(),td=new TextDecoder(),b64=u=>Uint8Array.from(atob(u),c=>c.charCodeAt(0)),B=new URL("./",location.href.split("#")[0]).href;
+let key,idx;const mem=new Map(),urls=new Map(),_fetch=window.fetch.bind(window);
+const open=async(k,n)=>{for(let t=0;;t++){try{const r=await _fetch(B+"d/"+n+".bin");if(!r.ok)throw Error("parça "+n+" "+r.status);const b=new Uint8Array(await r.arrayBuffer());return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:b.subarray(0,12),additionalData:te.encode(n)},k,b.subarray(12)))}catch(e){if(t>1||e.name==="OperationError")throw e;await new Promise(r=>setTimeout(r,700))}}};
+const part=n=>{let p=mem.get(n);if(!p){p=open(key,n);p.catch(()=>mem.delete(n));mem.set(n,p);if(mem.size>40)mem.delete(mem.keys().next().value)}return p};
+const get=async p=>{const[type,,ps]=idx[p];const bs=[];for(const[n,o,l]of ps)bs.push((ps.length>1?await open(key,n):await part(n)).slice(o,o+l));return new Blob(bs,{type})};
+const url=p=>{let u=urls.get(p);if(!u){u=get(p).then(b=>URL.createObjectURL(b));u.catch(()=>urls.delete(p));urls.set(p,u)}return u};
+const norm=u=>{try{const h=new URL(u,B).href.split(/[?#]/)[0];if(!h.startsWith(B))return null;const p=decodeURIComponent(h.slice(B.length));return idx&&idx[p]?p:null}catch{return null}};
+window.fetch=async(u,o)=>{const p=norm(u&&u.url||u);return p?new Response(await get(p),{headers:{"Content-Type":idx[p][0]}}):_fetch(u,o)};
+for(const C of[HTMLImageElement,HTMLMediaElement,HTMLScriptElement]){const d=Object.getOwnPropertyDescriptor(C.prototype,"src");Object.defineProperty(C.prototype,"src",{...d,set(v){const p=norm(v);if(!p){d.set.call(this,v);return}const t=this.__w=url(p).then(x=>{if(this.__w!==t)return;d.set.call(this,x);this.__w=null;if(this.__go){this.__go=false;return this.play().catch(()=>{})}})}})}
+const dec=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=async function(){if(this.__w)await this.__w;return dec.call(this)};
+const play=HTMLMediaElement.prototype.play,pause=HTMLMediaElement.prototype.pause;HTMLMediaElement.prototype.play=function(){if(this.__w){this.__go=true;return Promise.resolve()}return play.call(this)};HTMLMediaElement.prototype.pause=function(){this.__go=false;return pause.call(this)};
+const mark=h=>h.replace(/<(img|video)\b[^>]*>/g,t=>t.replace(/\s(src|poster)="([^"]+)"/g,(m,a,v)=>norm(v)?` data-v${a}="${v}"`:m));
+const fill=r=>{for(const e of r.querySelectorAll("[data-vsrc]")){const v=e.dataset.vsrc;e.removeAttribute("data-vsrc");e.src=v}for(const e of r.querySelectorAll("[data-vposter]")){const v=norm(e.dataset.vposter);e.removeAttribute("data-vposter");url(v).then(x=>e.setAttribute("poster",x))}};
+const ih=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
+const js=async p=>{let t=td.decode(await(await get(p)).arrayBuffer());if(p==="ana.js")t=t.replace(/from\s*"\.\/sahne\.js"/,`from "${await mod("sahne.js")}"`);return t.replaceAll("import.meta.url",JSON.stringify(B+p)).replace(/\bimport\(/g,"self.__imp(")},mods=new Map(),mod=p=>{let u=mods.get(p);if(!u){u=js(p).then(t=>URL.createObjectURL(new Blob([t],{type:"text/javascript"})));mods.set(p,u)}return u};
+self.__imp=async u=>import(await mod(norm(u)));
+async function start(){
+ const html=mark(td.decode(await(await get("index.html")).arrayBuffer())),D=new DOMParser().parseFromString(html,"text/html");let css=td.decode(await(await get("stil.css")).arrayBuffer());
+ for(const m of new Set([...css.matchAll(/url\((f\/[^)]+)\)/g)].map(m=>m[1])))css=css.replaceAll(`url(${m})`,`url(${await url(m)})`);
+ D.querySelectorAll("script[src],link[rel=stylesheet],link[rel=preload],link[rel=modulepreload],link[rel=icon],link[rel=canonical]").forEach(e=>e.remove());const st=D.createElement("style");st.textContent=css;D.head.append(st);const nr=D.createElement("meta");nr.name="robots";nr.content="noindex,nofollow";D.head.append(nr);
+ for(const a of D.documentElement.attributes)document.documentElement.setAttribute(a.name,a.value);const body=document.adoptNode(D.body);document.head.replaceChildren(...[...D.head.childNodes].map(n=>document.adoptNode(n)));document.body.replaceWith(body);
+ Object.defineProperty(Element.prototype,"innerHTML",{...ih,set(v){ih.set.call(this,mark(String(v)));fill(this)}});fill(document);scrollTo(0,0);await self.__imp("ana.js");
+}
+if(!window.isSecureContext||!crypto.subtle)s.textContent="Bu pencere önizlemeyi açamıyor. Bağlantıyı Chrome ya da Safari'de açın.";
+$("form").onsubmit=async e=>{e.preventDefault();s.textContent="Açılıyor";try{
+ key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64("cScDcv7J1bmPt3fADKBRZg=="),iterations:600000,hash:"SHA-256"},await crypto.subtle.importKey("raw",te.encode($("input").value.trim().toLowerCase()),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["decrypt"]);
+ try{idx=JSON.parse(td.decode(await open(key,"0000")))}catch(x){s.textContent=x.name==="OperationError"?"Parola doğru değil.":"Bağlantı kurulamadı, tekrar deneyin.";return}
+ await start()}catch(x){console.error(x);s.textContent="Açılamadı: "+x.message}};
+</script></body></html>
