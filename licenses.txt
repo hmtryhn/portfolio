@@ -1,0 +1,6 @@
+Open source used by the try-on and the type on this page
+
+three.js 0.188.0, MIT License, Copyright three.js authors, https://github.com/mrdoob/three.js
+MediaPipe Tasks Vision 1.5.0 and the hand landmark model, Apache License 2.0, Copyright The MediaPipe Authors, https://github.com/google-ai-edge/mediapipe (changed: usage logging removed)
+Draco, Apache License 2.0, Copyright The Draco Authors, https://github.com/google/draco
+Geologica, SIL Open Font License 1.1, Copyright The Geologica Project Authors, https://github.com/googlefonts/geologica
