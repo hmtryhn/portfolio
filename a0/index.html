@@ -1,0 +1,3 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Deneme</title></head><body><p id="r">...</p><script>
+(async()=>{const o={guvenli:isSecureContext,kamera:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),izin:document.featurePolicy?document.featurePolicy.allowsFeature("camera"):null};try{await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;await new Promise(r=>setTimeout(r,500));o.sw=await (await fetch("sanal.txt")).text()}catch(e){o.hata=e.message}
+document.querySelector("#r").textContent=JSON.stringify(o)})()</script></body></html>
