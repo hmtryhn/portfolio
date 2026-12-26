@@ -95,7 +95,7 @@ const loadingEl = document.getElementById("loading");
 
 const host = document.getElementById("stage");
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, EMBED ? 1.5 : 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -215,7 +215,20 @@ function resize() {
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 window.addEventListener("resize", resize); resize();
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+// Draw only while the viewer is on screen; two idle WebGL loops were starving the rest of the page.
+let last = 0, dragging = false;
+controls.addEventListener("start", () => { dragging = true; });
+controls.addEventListener("end", () => { dragging = false; });
+const tick = (now) => {
+  const dt = now - last;
+  if (!dragging && dt < 30) return; // about 30 fps while it turns by itself, full rate while dragging
+  last = now;
+  controls.update(Math.min(dt, 100) / 1000);
+  renderer.render(scene, camera);
+};
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver((es) => renderer.setAnimationLoop(es[es.length - 1].isIntersecting ? tick : null)).observe(host);
+} else { renderer.setAnimationLoop(tick); }
 </script>
 </body>
 </html>
