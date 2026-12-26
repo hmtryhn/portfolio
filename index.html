@@ -141,8 +141,8 @@ h1 { font-size: clamp(3.6rem, 10.5vw, 8.6rem); line-height: .9; letter-spacing: 
 /* ---------- section heads ---------- */
 .sec-head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
 .sub-lead { color: var(--muted); max-width: 40rem; }
-.work, .gallery, .process, .motion, .tools, .exp { padding-block: 0 clamp(48px, 7vw, 96px); }
-.work::before, .gallery::before, .process::before, .motion::before, .tools::before, .exp::before {
+.work, .gallery, .renders, .process, .motion, .tools, .exp { padding-block: 0 clamp(48px, 7vw, 96px); }
+.work::before, .gallery::before, .renders::before, .process::before, .motion::before, .tools::before, .exp::before {
   content: ""; display: block; border-top: 1px solid var(--line); margin-bottom: clamp(40px, 6vw, 80px);
 }
 .tools::before { grid-column: 1 / -1; margin-bottom: 0; }
@@ -251,6 +251,13 @@ h1 { font-size: clamp(3.6rem, 10.5vw, 8.6rem); line-height: .9; letter-spacing: 
 .cadgrid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .cad .zoom img { aspect-ratio: 4 / 3; object-fit: cover; }
 .tech .zoom img { background: #fff; aspect-ratio: 1 / 1; object-fit: contain; }
+
+/* ---------- renders ---------- */
+.rgrid { display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 860px) { .rgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rgrid .ph { margin: 0; }
+.rgrid video, .rgrid .zoom img { aspect-ratio: 9 / 16; object-fit: cover; }
+.rgrid figcaption a { color: inherit; }
 
 /* ---------- motion ---------- */
 .vids { display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -375,6 +382,12 @@ dialog#lb figcaption { font-family: var(--font-mono); font-size: .78rem; letter-
     </div>
   </section>
 
+  <section class="renders wrap" id="renders">
+    <div class="sec-head"><p class="eyebrow">Renders</p><h2>Cinematic renders</h2>
+      <p class="sub-lead">Stills and a short film, rendered in Blender.</p></div>
+    <div class="rgrid"><figure class="ph clip"><video class="loop" src="vid/rn-watch-loop.mp4" poster="img/rn-watch-film-poster.webp" width="720" height="1280" muted loop playsinline preload="none" aria-label="Film of a concept watch with a navy dial and a diamond bezel"></video><figcaption><span>Concept watch, film</span><a href="vid/rn-watch.mp4">Play with sound</a></figcaption></figure><figure class="ph"><button type="button" class="zoom" data-cap="Concept watch" aria-label="Enlarge: Concept watch"><img src="img/rn-watch.webp" width="1080" height="1920" alt="Render of a gold concept watch with a navy guilloche dial and a diamond-set bezel" loading="lazy" decoding="async"></button><figcaption><span>Concept watch</span><span>Design study, not a product</span></figcaption></figure><figure class="ph"><button type="button" class="zoom" data-cap="Adi Shakti brooch" aria-label="Enlarge: Adi Shakti brooch"><img src="img/rn-adi.webp" width="1080" height="1920" alt="Render of the gold Adi Shakti brooch with diamonds on linen" loading="lazy" decoding="async"></button><figcaption><span>Adi Shakti brooch</span><span>For Nam Satya Co.</span></figcaption></figure><figure class="ph"><button type="button" class="zoom" data-cap="Diamond cross earring" aria-label="Enlarge: Diamond cross earring"><img src="img/rn-cross.webp" width="1080" height="1920" alt="Render of a white metal cross earring with a single diamond on black" loading="lazy" decoding="async"></button><figcaption><span>Diamond cross earring</span><span>Client piece</span></figcaption></figure></div>
+  </section>
+
   <section class="process wrap" id="process">
     <div class="sec-head"><p class="eyebrow">Process</p><h2>From idea to finished piece</h2>
       <p class="sub-lead">Three pieces followed from the CAD model to the render and the finished jewelry, then smaller steps from other projects.</p></div>
@@ -415,7 +428,7 @@ dialog#lb figcaption { font-family: var(--font-mono); font-size: .78rem; letter-
   <section class="tools wrap" id="tools">
     <div class="tools-col">
       <div class="sec-head"><p class="eyebrow">Tools</p><h2>What I work with</h2></div>
-      <div class="toolgroups"><div class="toolgroup"><h4>Modeling</h4><ul><li>MatrixGold</li><li>Rhino</li><li>Clayoo</li></ul></div><div class="toolgroup"><h4>Rendering</h4><ul><li>KeyShot</li><li>Maverick Studio</li><li>iJewel 3D</li></ul></div><div class="toolgroup"><h4>Ideas and layout</h4><ul><li>Claude</li><li>ChatGPT</li><li>Gemini</li><li>Meshy AI</li><li>Canva</li></ul></div></div>
+      <div class="toolgroups"><div class="toolgroup"><h4>Modeling</h4><ul><li>MatrixGold</li><li>Rhino</li><li>Clayoo</li></ul></div><div class="toolgroup"><h4>Rendering</h4><ul><li>Blender</li><li>KeyShot</li><li>Maverick Studio</li><li>iJewel 3D</li></ul></div><div class="toolgroup"><h4>Ideas and layout</h4><ul><li>ChatGPT</li><li>Meshy AI</li><li>Canva</li></ul></div></div>
       <p class="note">AI helps me explore ideas and present finished designs. The jewelry itself is modeled in CAD.</p>
     </div>
     <div class="services-col">
