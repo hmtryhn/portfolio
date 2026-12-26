@@ -1,0 +1,43 @@
+/* service pages, the "What do you need?" list on the home page, and the visit statistics question */
+.needs{background:var(--ink);padding:clamp(4.5rem,10vw,8rem) 0;position:relative;z-index:3}
+.needs ul{list-style:none;margin:0;padding:0 var(--m)}
+.needs li a{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:.4rem 3rem;align-items:baseline;padding:clamp(1rem,2vw,1.6rem) 0;border-top:1px solid color-mix(in srgb,currentColor 24%,transparent);text-decoration:none}
+.needs li:last-child a{border-bottom:1px solid color-mix(in srgb,currentColor 24%,transparent)}
+.needs b{font:560 clamp(1.5rem,3vw,2.7rem)/1.12 GeoS,Geo;text-wrap:balance}
+.needs span{font-weight:500;text-decoration:underline;text-underline-offset:.35em}
+.needs a:hover b{text-decoration:underline;text-underline-offset:.14em;text-decoration-thickness:2px}
+
+.srv{background:var(--ink)}
+.srv .bar{position:sticky}
+.srv section{padding:clamp(3.5rem,8vw,6.5rem) var(--m)}
+.srv .open{background:var(--green);padding-top:clamp(3rem,7vw,6rem);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:2rem 4rem;align-items:end}
+.srv h1{font-size:clamp(3rem,8.6vw,8rem);line-height:.98;text-wrap:balance;margin-left:-.03em}
+.srv .lead{max-width:36rem;margin-bottom:1.6rem}
+.srv h2{font-size:clamp(2.2rem,5vw,4.4rem);margin-bottom:clamp(1.8rem,4vw,3.4rem);text-wrap:balance}
+.srv .shots{background:var(--black);padding-block:clamp(1.2rem,2.4vw,2rem) clamp(2.5rem,5vw,4rem)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.8rem,1.6vw,1.6rem)}
+.four figure{margin:0}.four img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}.four figcaption{padding-top:.6rem;font-size:.98rem}
+.four.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.four.wide img{aspect-ratio:4/3}
+.proof{max-width:46rem;margin:1.8rem 0 0}
+.srv .cases{background:var(--cream);color:var(--ink)}
+.cases .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr));gap:2.2rem 3rem}
+.cases h3{font:560 1.32rem/1.22 GeoS,Geo;margin-bottom:.5rem;text-wrap:balance}.cases p{margin:0;max-width:30rem}
+.srv .facts{background:#dfe4ea;color:var(--ink)}
+.facts table{border-collapse:collapse;width:100%;max-width:66rem}.facts th,.facts td{text-align:left;vertical-align:top;padding:.95rem 0;border-top:1px solid color-mix(in srgb,currentColor 26%,transparent)}
+.facts th{font-weight:560;width:15rem;padding-right:2rem}
+.srv .how{background:var(--ink)}
+.how ol{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:2rem 2.4rem}
+.how li{counter-increment:n}.how li::before{content:counter(n);display:block;font:560 2.4rem/1 GeoS,Geo;margin-bottom:.8rem}.how li p{margin:0}
+.cost{margin-top:clamp(2.4rem,5vw,4rem);max-width:46rem}.cost p{margin:0}
+.srv .ask h2{margin-bottom:1.6rem}
+.also{display:flex;flex-wrap:wrap;gap:.6rem 2rem;margin-top:clamp(2.6rem,6vw,4.5rem)}.also h3{flex:1 1 100%;margin:0}.also a{padding:.4rem 0;text-underline-offset:.3em}
+.stat{font:inherit;color:inherit;background:none;border:0;padding:.4rem 0;margin-left:.6rem;text-decoration:underline;text-underline-offset:.3em;cursor:pointer}
+@media (max-width:820px){
+ .srv .open{grid-template-columns:minmax(0,1fr)}
+ .four{grid-template-columns:repeat(2,minmax(0,1fr))}.four.wide{grid-template-columns:minmax(0,1fr)}
+ .needs li a{grid-template-columns:minmax(0,1fr)}
+ .facts table,.facts tbody,.facts tr,.facts th,.facts td{display:block;width:auto}.facts th{padding-bottom:0}.facts td{border-top:0;padding-top:.2rem}
+ .bar nav a[href="#pieces"],.bar nav a[href="#actual-size"],.bar nav a[href="#renders"]{display:none}.bar nav a[href="#try-on"]{display:none}.bar nav a[href="#services"]{display:inline-block}
+ .srv .bar nav a[href="../#renders"]{display:none}.srv .bar{justify-content:space-between}.srv .bar .me{display:inline-block}
+}
+@media (max-width:480px){.srv .bar nav a[href="../#services"]{display:none}}
