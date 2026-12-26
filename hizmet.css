@@ -37,7 +37,21 @@
  .four{grid-template-columns:repeat(2,minmax(0,1fr))}.four.wide{grid-template-columns:minmax(0,1fr)}
  .needs li a{grid-template-columns:minmax(0,1fr)}
  .facts table,.facts tbody,.facts tr,.facts th,.facts td{display:block;width:auto}.facts th{padding-bottom:0}.facts td{border-top:0;padding-top:.2rem}
- .bar nav a[href="#pieces"],.bar nav a[href="#actual-size"],.bar nav a[href="#renders"]{display:none}.bar nav a[href="#try-on"]{display:none}.bar nav a[href="#services"]{display:inline-block}
+ .bar nav a[href$="#pieces"],.bar nav a[href$="#actual-size"],.bar nav a[href$="#renders"]{display:none}.bar nav a[href$="#try-on"]{display:none}.bar nav a[href$="#services"]{display:inline-block}
  .srv .bar nav a[href="../#renders"]{display:none}.srv .bar{justify-content:space-between}.srv .bar .me{display:inline-block}
 }
 @media (max-width:480px){.srv .bar nav a[href="../#services"]{display:none}}
+
+/* the letters ğ ş İ Ğ Ş, and the language menu */
+@font-face{font-family:Geo;src:url(f/geo-tr.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+11E-11F,U+130,U+15E-15F}
+@font-face{font-family:GeoS;src:url(f/geo-s-tr.woff2) format("woff2");font-weight:560;font-display:swap;unicode-range:U+11E-11F,U+130,U+15E-15F}
+.dil{position:relative}.dil summary{list-style:none;cursor:pointer;padding:.72rem .2rem;font-weight:560;font-size:.98rem}.dil summary::-webkit-details-marker{display:none}.dil summary::after{content:"";display:inline-block;width:.42em;height:.42em;margin:0 0 .18em .45em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.dil div{position:absolute;right:0;top:100%;background:var(--cream);color:var(--ink);display:grid;min-width:9rem;padding:.35rem 0}.bar .dil a{display:block;padding:.6rem 1.1rem}.dil a[aria-current]{font-weight:700}
+:lang(de).srv h1,:lang(tr).srv h1,:lang(de) .srv h1,:lang(tr) .srv h1{font-size:clamp(2rem,6.3vw,6rem);line-height:1.02}
+:lang(de) .ttext h2{font-size:clamp(2.9rem,7.2vw,6.8rem)}
+@media (min-width:821px){:lang(de) .piece:not(.hero) .word{font-size:min(12.6vw,29svh)}}
+@media (max-width:360px){.bar nav a[href$="#contact"]{display:none}}
+:lang(de).srv h1,:lang(de) .srv h1{font-size:clamp(2rem,5vw,5rem)}
+.bar nav .dil a:nth-child(n){display:block}
+@media (max-width:480px){.bar{padding-inline:1rem}.bar nav{gap:.8rem}.bar .dil summary{padding-inline:0}}
+@media (min-width:821px) and (max-width:1080px){.bar nav{gap:.8rem}.bar nav a[href$="#actual-size"]{display:none}}
